@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
-import { Calculator } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Calculator, Sparkles } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,6 +21,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useLogFoodMutation } from '@/hooks/useDailyDiary';
 import { useCreateCustomFoodMutation } from '@/hooks/useFoodCatalog';
 import { CustomFoodFormValues, customFoodSchema } from '@/schemas/forms';
+import { estimateFoodWithGemini } from '@/services/geminiFoodService';
 import { calculateNutritionFromGrams } from '@/services/nutritionCalculator';
 import { useAppStore } from '@/store/useAppStore';
 import { MealType, PreparationState } from '@/types/nutrition';
@@ -40,11 +43,24 @@ const REFERENCE_PRESETS = [
 
 const ATE_PRESETS = [50, 100, 150, 200, 250];
 
+const AI_EXAMPLES = [
+  '2 Ragi Idli',
+  'Chicken Kothu Parotta',
+  'Paneer Bhurji 150g',
+  '1 cup Ragi Malt',
+];
+
 export default function CustomFoodScreen() {
   const colors = useTheme();
+  const params = useLocalSearchParams<{ initialQuery?: string }>();
   const { selectedDate, activeMealType } = useAppStore();
   const createCustomFood = useCreateCustomFoodMutation();
   const logFood = useLogFoodMutation();
+
+  const [aiQuery, setAiQuery] = useState(params.initialQuery ?? '');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiNote, setAiNote] = useState<string | null>(null);
 
   const {
     control,
@@ -92,6 +108,52 @@ export default function CustomFoodScreen() {
 
   const eatenPreview = calculateNutritionFromGrams(per100g, ateGrams);
 
+  const handleAskGemini = async (overrideQuery?: string) => {
+    const queryToRun = (overrideQuery ?? aiQuery).trim();
+    if (!queryToRun) {
+      setAiError('Type a dish name first (e.g., "2 Ragi Idli" or "Pongal 200g").');
+      return;
+    }
+
+    Keyboard.dismiss();
+    setAiLoading(true);
+    setAiError(null);
+    setAiNote(null);
+
+    try {
+      const suggestion = await estimateFoodWithGemini(queryToRun);
+      setValue('name', suggestion.name);
+      setValue('regionalName', suggestion.regionalName ?? '');
+      setValue('category', suggestion.category);
+      setValue('preparationState', suggestion.preparationState);
+      setValue('isVegetarian', suggestion.isVegetarian);
+      setValue('isEstimated', suggestion.isEstimated);
+      setValue('referenceGrams', 100);
+      setValue('calories', suggestion.caloriesPer100g);
+      setValue('protein', suggestion.proteinPer100g);
+      setValue('carbs', suggestion.carbsPer100g);
+      setValue('fat', suggestion.fatPer100g);
+      setValue('fiber', suggestion.fiberPer100g);
+      setValue('ateGrams', suggestion.suggestedPortionGrams);
+      setAiNote(
+        suggestion.confidenceNote ||
+          `Filled per-100g values & ${suggestion.suggestedPortionGrams}g portion (${suggestion.servingLabel}).`
+      );
+    } catch (err) {
+      setAiError(
+        err instanceof Error ? err.message : 'Failed to fetch AI estimate.'
+      );
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (params.initialQuery && params.initialQuery.trim().length >= 2) {
+      setAiQuery(params.initialQuery);
+    }
+  }, [params.initialQuery]);
+
   const saveFood = async (values: CustomFoodFormValues, logImmediately: boolean) => {
     const ref = Math.max(1, values.referenceGrams);
     const created = await createCustomFood.mutateAsync({
@@ -130,6 +192,73 @@ export default function CustomFoodScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled">
+      <Card
+        style={[
+          styles.card,
+          { borderColor: colors.primary, backgroundColor: colors.card },
+        ]}>
+        <View style={styles.calcHeader}>
+          <Sparkles size={18} color={colors.primary} />
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            AI Quick Fill (Free)
+          </Text>
+        </View>
+        <Text style={[styles.helperSub, { color: colors.textSecondary }]}>
+          Describe any Indian, fruit, or homemade dish — AI will fill all
+          nutrition details and portion grams automatically.
+        </Text>
+
+        <Input
+          placeholder="e.g., 2 Ragi Idli, Chicken Kothu Parotta 250g..."
+          value={aiQuery}
+          onChangeText={setAiQuery}
+          returnKeyType="search"
+          onSubmitEditing={() => handleAskGemini()}
+        />
+
+        <View style={styles.chipWrap}>
+          {AI_EXAMPLES.map((example) => (
+            <Pressable
+              key={example}
+              onPress={() => {
+                setAiQuery(example);
+                handleAskGemini(example);
+              }}
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: colors.backgroundElement,
+                  borderColor: colors.border,
+                },
+              ]}>
+              <Text style={[styles.chipText, { color: colors.textSecondary }]}>
+                {example}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {aiError ? (
+          <Text style={[styles.aiError, { color: colors.danger }]}>{aiError}</Text>
+        ) : null}
+
+        {aiNote ? (
+          <View
+            style={[styles.aiNoteBox, { backgroundColor: colors.primarySoft }]}>
+            <Text style={[styles.aiNoteText, { color: colors.primary }]}>
+              {aiNote}
+            </Text>
+          </View>
+        ) : null}
+
+        <Button
+          label={aiLoading ? 'Estimating with AI...' : 'Fill Nutrition with AI'}
+          icon={<Sparkles size={15} color={colors.primaryText} />}
+          onPress={() => handleAskGemini()}
+          loading={aiLoading}
+        />
+      </Card>
+
       <Card style={styles.card}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
           1. Food Details
@@ -604,5 +733,18 @@ const styles = StyleSheet.create({
   previewPer100: {
     fontSize: 11,
     marginTop: 2,
+  },
+  aiError: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  aiNoteBox: {
+    padding: 10,
+    borderRadius: Radius.md,
+  },
+  aiNoteText: {
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 17,
   },
 });

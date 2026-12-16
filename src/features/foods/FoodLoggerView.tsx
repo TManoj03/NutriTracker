@@ -1,8 +1,8 @@
-import { zodResolver } from '@hookform/resolvers/zod';
-import { router } from 'expo-router';
-import { AlertCircle, Plus, Search, Star, X } from 'lucide-react-native';
-import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from "@hookform/resolvers/zod";
+import { router } from "expo-router";
+import { AlertCircle, Search, Sparkles, Star, X } from "lucide-react-native";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import {
   ActivityIndicator,
   Alert,
@@ -17,42 +17,42 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
+} from "react-native";
 
-import { Badge } from '@/components/Badge';
-import { Button } from '@/components/Button';
-import { Card } from '@/components/Card';
-import { Input } from '@/components/Input';
-import { EmptyState, ErrorState } from '@/components/StateViews';
-import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { useLogFoodMutation } from '@/hooks/useDailyDiary';
+import { Badge } from "@/components/Badge";
+import { Button } from "@/components/Button";
+import { Card } from "@/components/Card";
+import { Input } from "@/components/Input";
+import { EmptyState, ErrorState } from "@/components/StateViews";
+import { Radius, Spacing } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import { useLogFoodMutation } from "@/hooks/useDailyDiary";
 import {
   useFoodCatalog,
   useToggleFavoriteFoodMutation,
-} from '@/hooks/useFoodCatalog';
-import { LogMealFormValues, logMealSchema } from '@/schemas/forms';
-import { calculateNutritionFromGrams } from '@/services/nutritionCalculator';
-import { useAppStore } from '@/store/useAppStore';
+} from "@/hooks/useFoodCatalog";
+import { LogMealFormValues, logMealSchema } from "@/schemas/forms";
+import { calculateNutritionFromGrams } from "@/services/nutritionCalculator";
+import { useAppStore } from "@/store/useAppStore";
 import {
   FoodCategory,
   FoodItem,
   MealType,
   QuantityUnit,
-} from '@/types/nutrition';
+} from "@/types/nutrition";
 import {
   FOOD_CATEGORY_LABELS,
   FOOD_CATEGORY_ORDER,
   MEAL_TYPE_LABELS,
   MEAL_TYPE_ORDER,
   PREPARATION_STATE_LABELS,
-} from '@/utils/format';
+} from "@/utils/format";
 
-type FilterTab = 'all' | 'favorites' | FoodCategory;
+type FilterTab = "all" | "favorites" | FoodCategory;
 
 const FILTER_TABS: { key: FilterTab; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'favorites', label: 'Favorites' },
+  { key: "all", label: "All" },
+  { key: "favorites", label: "Favorites" },
   ...FOOD_CATEGORY_ORDER.map((key) => ({
     key,
     label: FOOD_CATEGORY_LABELS[key],
@@ -67,7 +67,10 @@ interface FoodLoggerViewProps {
   onLogged?: () => void;
 }
 
-export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProps) {
+export function FoodLoggerView({
+  initialMealType,
+  onLogged,
+}: FoodLoggerViewProps) {
   const colors = useTheme();
   const { selectedDate, activeMealType, setActiveMealType } = useAppStore();
 
@@ -76,8 +79,8 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
       ? initialMealType
       : activeMealType;
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [category, setCategory] = useState<FilterTab>('all');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [category, setCategory] = useState<FilterTab>("all");
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
 
   const {
@@ -99,26 +102,26 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
     resolver: zodResolver(logMealSchema) as never,
     defaultValues: {
       quantity: 1,
-      quantityUnit: 'serving',
+      quantityUnit: "serving",
       mealType: resolvedMeal,
     },
   });
 
-  const currentQty = Number(watch('quantity')) || 0;
-  const currentUnit = watch('quantityUnit');
-  const currentMealType = watch('mealType');
+  const currentQty = Number(watch("quantity")) || 0;
+  const currentUnit = watch("quantityUnit");
+  const currentMealType = watch("mealType");
 
   const handleSelectFood = (food: FoodItem) => {
     Keyboard.dismiss();
     setSelectedFood(food);
-    setValue('quantityUnit', 'serving');
-    setValue('quantity', 1);
+    setValue("quantityUnit", "serving");
+    setValue("quantity", 1);
   };
 
   const handleUnitSwitch = (unit: QuantityUnit) => {
     if (!selectedFood || unit === currentUnit) return;
-    setValue('quantityUnit', unit);
-    setValue('quantity', unit === 'grams' ? selectedFood.servingGrams : 1);
+    setValue("quantityUnit", unit);
+    setValue("quantity", unit === "grams" ? selectedFood.servingGrams : 1);
   };
 
   const onConfirmLog = async (values: LogMealFormValues) => {
@@ -136,14 +139,14 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
       onLogged();
     } else {
       Alert.alert(
-        'Food Logged',
-        `${selectedFood.name} added to ${MEAL_TYPE_LABELS[values.mealType]}.`
+        "Food Logged",
+        `${selectedFood.name} added to ${MEAL_TYPE_LABELS[values.mealType]}.`,
       );
     }
   };
 
   const previewGrams = selectedFood
-    ? currentUnit === 'grams'
+    ? currentUnit === "grams"
       ? Math.max(0, currentQty)
       : Math.max(0, currentQty) * selectedFood.servingGrams
     : 0;
@@ -169,7 +172,8 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
             style={[
               styles.searchBox,
               { backgroundColor: colors.card, borderColor: colors.border },
-            ]}>
+            ]}
+          >
             <Search size={17} color={colors.textMuted} />
             <TextInput
               value={searchQuery}
@@ -181,30 +185,38 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
               accessibilityLabel="Search foods"
             />
             {searchQuery.length > 0 ? (
-              <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
+              <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
                 <X size={16} color={colors.textMuted} />
               </Pressable>
             ) : null}
           </View>
           <Button
-            label="Calc / New"
+            label="AI Add"
             size="sm"
             variant="secondary"
-            icon={<Plus size={15} color={colors.primary} />}
-            onPress={() => router.push('/custom-food')}
+            icon={<Sparkles size={15} color={colors.primary} />}
+            onPress={() =>
+              router.push({
+                pathname: "/custom-food",
+                params: searchQuery.trim()
+                  ? { initialQuery: searchQuery.trim() }
+                  : undefined,
+              })
+            }
           />
         </View>
 
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.mealTabs}>
+          contentContainerStyle={styles.mealTabs}
+        >
           {MEAL_TYPE_ORDER.map((meal) => {
             const active = currentMealType === meal;
             return (
               <Pressable
                 key={meal}
-                onPress={() => setValue('mealType', meal)}
+                onPress={() => setValue("mealType", meal)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 style={[
@@ -213,12 +225,16 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
                     backgroundColor: active ? colors.primary : colors.card,
                     borderColor: active ? colors.primary : colors.border,
                   },
-                ]}>
+                ]}
+              >
                 <Text
                   style={[
                     styles.mealChipText,
-                    { color: active ? colors.primaryText : colors.textSecondary },
-                  ]}>
+                    {
+                      color: active ? colors.primaryText : colors.textSecondary,
+                    },
+                  ]}
+                >
                   {MEAL_TYPE_LABELS[meal]}
                 </Text>
               </Pressable>
@@ -229,7 +245,8 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterTabs}>
+          contentContainerStyle={styles.filterTabs}
+        >
           {FILTER_TABS.map((tab) => {
             const active = category === tab.key;
             return (
@@ -243,12 +260,14 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
                       ? colors.primarySoft
                       : colors.backgroundElement,
                   },
-                ]}>
+                ]}
+              >
                 <Text
                   style={[
                     styles.filterChipText,
                     { color: active ? colors.primary : colors.textSecondary },
-                  ]}>
+                  ]}
+                >
                   {tab.label}
                 </Text>
               </Pressable>
@@ -271,27 +290,43 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
           ListEmptyComponent={
             <EmptyState
               title="No matching foods found"
-              description="Try another search term or create a custom dish with your exact macros."
-              actionLabel="Create Custom Food"
-              onAction={() => router.push('/custom-food')}
+              description={
+                searchQuery.trim()
+                  ? `Let Gemini AI estimate "${searchQuery.trim()}" and save it to your database.`
+                  : "Try another search term or let Gemini AI add a dish for you."
+              }
+              actionLabel="Add with Gemini AI"
+              onAction={() =>
+                router.push({
+                  pathname: "/custom-food",
+                  params: searchQuery.trim()
+                    ? { initialQuery: searchQuery.trim() }
+                    : undefined,
+                })
+              }
             />
           }
           renderItem={({ item }) => {
             const isSelected = selectedFood?.id === item.id;
             const servingMacros = calculateNutritionFromGrams(
               item,
-              item.servingGrams
+              item.servingGrams,
             );
             return (
               <Pressable
                 onPress={() => handleSelectFood(item)}
                 accessibilityRole="button"
-                accessibilityLabel={`Select ${item.name}`}>
+                accessibilityLabel={`Select ${item.name}`}
+              >
                 <Card
                   style={[
                     styles.foodCard,
-                    isSelected && { borderColor: colors.primary, borderWidth: 1.5 },
-                  ]}>
+                    isSelected && {
+                      borderColor: colors.primary,
+                      borderWidth: 1.5,
+                    },
+                  ]}
+                >
                   <View style={styles.foodRow}>
                     <View style={styles.foodInfo}>
                       <View style={styles.foodTitleRow}>
@@ -303,7 +338,8 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
                                 ? colors.success
                                 : colors.danger,
                             },
-                          ]}>
+                          ]}
+                        >
                           <View
                             style={[
                               styles.vegInner,
@@ -324,17 +360,22 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
                           style={[
                             styles.regional,
                             { color: colors.textSecondary },
-                          ]}>
+                          ]}
+                        >
                           {item.regionalName}
                         </Text>
                       ) : null}
-                      <Text style={[styles.foodMacros, { color: colors.textMuted }]}>
+                      <Text
+                        style={[styles.foodMacros, { color: colors.textMuted }]}
+                      >
                         {item.servingLabel} • {servingMacros.calories} kcal (
                         {item.caloriesPer100g} kcal/100g)
                       </Text>
-                      <Text style={[styles.foodMacros, { color: colors.textMuted }]}>
-                        Per 100g: P {item.proteinPer100g}g • C {item.carbsPer100g}g • F{' '}
-                        {item.fatPer100g}g
+                      <Text
+                        style={[styles.foodMacros, { color: colors.textMuted }]}
+                      >
+                        Per 100g: P {item.proteinPer100g}g • C{" "}
+                        {item.carbsPer100g}g • F {item.fatPer100g}g
                       </Text>
                     </View>
 
@@ -348,16 +389,21 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
                         }
                         hitSlop={10}
                         accessibilityRole="button"
-                        accessibilityLabel={`Favorite ${item.name}`}>
+                        accessibilityLabel={`Favorite ${item.name}`}
+                      >
                         <Star
                           size={18}
-                          color={item.isFavorite ? colors.carbs : colors.textMuted}
-                          fill={item.isFavorite ? colors.carbs : 'transparent'}
+                          color={
+                            item.isFavorite ? colors.carbs : colors.textMuted
+                          }
+                          fill={item.isFavorite ? colors.carbs : "transparent"}
                         />
                       </Pressable>
                       <View style={styles.badgesCol}>
                         <Badge
-                          label={PREPARATION_STATE_LABELS[item.preparationState]}
+                          label={
+                            PREPARATION_STATE_LABELS[item.preparationState]
+                          }
                           backgroundColor={colors.backgroundElement}
                           textColor={colors.textSecondary}
                         />
@@ -382,10 +428,12 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
         visible={Boolean(selectedFood && previewMacros)}
         transparent
         animationType="slide"
-        onRequestClose={() => setSelectedFood(null)}>
+        onRequestClose={() => setSelectedFood(null)}
+      >
         <KeyboardAvoidingView
           style={styles.modalOverlay}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
           <Pressable
             style={styles.modalBackdrop}
             onPress={() => {
@@ -398,29 +446,37 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
               style={[
                 styles.bottomSheet,
                 { backgroundColor: colors.card, borderTopColor: colors.border },
-              ]}>
+              ]}
+            >
               <ScrollView
                 bounces={false}
                 keyboardShouldPersistTaps="handled"
-                contentContainerStyle={styles.sheetScrollContent}>
+                contentContainerStyle={styles.sheetScrollContent}
+              >
                 <View style={styles.sheetHeader}>
                   <View style={styles.sheetTitleWrap}>
                     <Text
                       numberOfLines={1}
-                      style={[styles.sheetTitle, { color: colors.text }]}>
+                      style={[styles.sheetTitle, { color: colors.text }]}
+                    >
                       {selectedFood.name}
                     </Text>
                     <Text
-                      style={[styles.sheetSub, { color: colors.textSecondary }]}>
-                      {Math.round(previewGrams)}g • {previewMacros.calories} kcal (P{' '}
-                      {previewMacros.protein}g • C {previewMacros.carbs}g • F{' '}
-                      {previewMacros.fat}g)
+                      style={[styles.sheetSub, { color: colors.textSecondary }]}
+                    >
+                      {Math.round(previewGrams)}g • {previewMacros.calories}{" "}
+                      kcal (P {previewMacros.protein}g • C {previewMacros.carbs}
+                      g • F {previewMacros.fat}g)
                     </Text>
                     {selectedFood.isEstimated ? (
                       <View style={styles.estNotice}>
                         <AlertCircle size={12} color={colors.carbs} />
                         <Text
-                          style={[styles.estNoticeText, { color: colors.carbs }]}>
+                          style={[
+                            styles.estNoticeText,
+                            { color: colors.carbs },
+                          ]}
+                        >
                           Estimated recipe values — editable after logging
                         </Text>
                       </View>
@@ -432,7 +488,7 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
                 </View>
 
                 <View style={styles.unitToggle}>
-                  {(['serving', 'grams'] as QuantityUnit[]).map((unit) => {
+                  {(["serving", "grams"] as QuantityUnit[]).map((unit) => {
                     const active = currentUnit === unit;
                     return (
                       <Pressable
@@ -444,9 +500,12 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
                             backgroundColor: active
                               ? colors.primarySoft
                               : colors.backgroundElement,
-                            borderColor: active ? colors.primary : colors.border,
+                            borderColor: active
+                              ? colors.primary
+                              : colors.border,
                           },
-                        ]}>
+                        ]}
+                      >
                         <Text
                           style={[
                             styles.unitBtnText,
@@ -455,10 +514,11 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
                                 ? colors.primary
                                 : colors.textSecondary,
                             },
-                          ]}>
-                          {unit === 'serving'
+                          ]}
+                        >
+                          {unit === "serving"
                             ? `Serving (${selectedFood.servingLabel})`
-                            : 'Grams (g)'}
+                            : "Grams (g)"}
                         </Text>
                       </Pressable>
                     );
@@ -467,35 +527,38 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
 
                 <View style={styles.servingRow}>
                   <View style={styles.quickServings}>
-                    {(currentUnit === 'grams' ? QUICK_GRAMS : QUICK_SERVINGS).map(
-                      (qty) => {
-                        const active = currentQty === qty;
-                        return (
-                          <Pressable
-                            key={qty}
-                            onPress={() => setValue('quantity', qty)}
+                    {(currentUnit === "grams"
+                      ? QUICK_GRAMS
+                      : QUICK_SERVINGS
+                    ).map((qty) => {
+                      const active = currentQty === qty;
+                      return (
+                        <Pressable
+                          key={qty}
+                          onPress={() => setValue("quantity", qty)}
+                          style={[
+                            styles.qtyChip,
+                            {
+                              backgroundColor: active
+                                ? colors.primarySoft
+                                : colors.backgroundElement,
+                              borderColor: active
+                                ? colors.primary
+                                : colors.border,
+                            },
+                          ]}
+                        >
+                          <Text
                             style={[
-                              styles.qtyChip,
-                              {
-                                backgroundColor: active
-                                  ? colors.primarySoft
-                                  : colors.backgroundElement,
-                                borderColor: active
-                                  ? colors.primary
-                                  : colors.border,
-                              },
-                            ]}>
-                            <Text
-                              style={[
-                                styles.qtyText,
-                                { color: active ? colors.primary : colors.text },
-                              ]}>
-                              {currentUnit === 'grams' ? `${qty}g` : `${qty}×`}
-                            </Text>
-                          </Pressable>
-                        );
-                      }
-                    )}
+                              styles.qtyText,
+                              { color: active ? colors.primary : colors.text },
+                            ]}
+                          >
+                            {currentUnit === "grams" ? `${qty}g` : `${qty}×`}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
                   </View>
 
                   <View style={styles.customQtyInput}>
@@ -505,11 +568,11 @@ export function FoodLoggerView({ initialMealType, onLogged }: FoodLoggerViewProp
                       render={({ field: { onChange, onBlur, value } }) => (
                         <Input
                           keyboardType="decimal-pad"
-                          value={value !== undefined ? String(value) : ''}
+                          value={value !== undefined ? String(value) : ""}
                           onChangeText={onChange}
                           onBlur={onBlur}
                           error={errors.quantity?.message}
-                          placeholder={currentUnit === 'grams' ? '100' : '1'}
+                          placeholder={currentUnit === "grams" ? "100" : "1"}
                         />
                       )}
                     />
@@ -537,8 +600,8 @@ const styles = StyleSheet.create({
   },
   center: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   topControls: {
     padding: Spacing.three,
@@ -546,14 +609,14 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   searchRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: Spacing.two,
-    alignItems: 'center',
+    alignItems: "center",
   },
   searchBox: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
     paddingHorizontal: 12,
     borderRadius: Radius.md,
@@ -575,7 +638,7 @@ const styles = StyleSheet.create({
   },
   mealChipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   filterTabs: {
     gap: 8,
@@ -587,7 +650,7 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   list: {
     flex: 1,
@@ -602,8 +665,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   foodRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
     gap: 10,
   },
   foodInfo: {
@@ -611,8 +674,8 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   foodTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 7,
   },
   vegDot: {
@@ -620,8 +683,8 @@ const styles = StyleSheet.create({
     height: 14,
     borderWidth: 1.5,
     borderRadius: 3,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   vegInner: {
     width: 6,
@@ -630,39 +693,39 @@ const styles = StyleSheet.create({
   },
   foodName: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: "700",
     flexShrink: 1,
   },
   regional: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   foodMacros: {
     fontSize: 12,
   },
   foodActions: {
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
+    alignItems: "flex-end",
+    justifyContent: "space-between",
     gap: 8,
   },
   badgesCol: {
-    alignItems: 'flex-end',
+    alignItems: "flex-end",
     gap: 4,
   },
   modalOverlay: {
     flex: 1,
-    justifyContent: 'flex-end',
+    justifyContent: "flex-end",
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: "rgba(0,0,0,0.45)",
   },
   bottomSheet: {
     borderTopLeftRadius: Radius.xl,
     borderTopRightRadius: Radius.xl,
     borderTopWidth: 1,
-    maxHeight: '85%',
-    shadowColor: '#000',
+    maxHeight: "85%",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
@@ -674,9 +737,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sheetHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     gap: 12,
   },
   sheetTitleWrap: {
@@ -685,24 +748,24 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   sheetSub: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   estNotice: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 4,
     marginTop: 2,
   },
   estNoticeText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   unitToggle: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 8,
   },
   unitBtn: {
@@ -711,19 +774,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: Radius.md,
     borderWidth: 1,
-    alignItems: 'center',
+    alignItems: "center",
   },
   unitBtnText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   servingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
   },
   quickServings: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 6,
     flex: 1.9,
   },
@@ -732,11 +795,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: Radius.md,
     borderWidth: 1,
-    alignItems: 'center',
+    alignItems: "center",
   },
   qtyText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   customQtyInput: {
     flex: 0.85,
